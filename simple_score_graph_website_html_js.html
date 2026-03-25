@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Advanced Score Tracker</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body { font-family: Arial; background:#0b1220; color:white; padding:20px; }
+.section { margin-bottom:30px; }
+.card { border:1px solid #1f2a44; padding:15px; margin:10px; border-radius:12px; display:flex; justify-content:space-between; align-items:center; }
+button { padding:8px 12px; border-radius:8px; border:none; cursor:pointer; }
+.add { background:#4f46e5; color:white; }
+canvas { max-width:700px; margin:30px auto; display:block; }
+</style>
+</head>
+<body>
+
+<h1>📊 Exam Performance Tracker</h1>
+<button class="add" onclick="addPaper()">+ Add New Paper</button>
+
+<div class="section" id="papers"></div>
+
+<canvas id="chart"></canvas>
+
+<script>
+let data;
+try {
+  data = JSON.parse(localStorage.getItem('examData')) || [];
+} catch {
+  data = [];
+}
+
+function save() {
+  localStorage.setItem('examData', JSON.stringify(data));
+}
+
+function addPaper() {
+  const name = prompt('Enter Paper (e.g., 2016 May/June P2)');
+  if (!name) return;
+  data.push({ name, score: null });
+  save();
+  render();
+}
+
+function addScore(index) {
+  const score = prompt('Enter score (out of 75)');
+  if (score === null) return;
+  const num = Number(score);
+  if (isNaN(num)) {
+    alert('Enter a valid number');
+    return;
+  }
+  data[index].score = num;
+  save();
+  render();
+}
+
+function render() {
+  const container = document.getElementById('papers');
+  container.innerHTML = '';
+
+  data.forEach((item, i) => {
+    const div = document.createElement('div');
+    div.className = 'card';
+
+    div.innerHTML = `
+      <div>
+        <strong>${item.name}</strong><br>
+        ${item.score !== null ? item.score + '/75' : 'No score yet'}
+      </div>
+      <button class="add" onclick="addScore(${i})">
+        ${item.score === null ? '+ Add marks' : 'Update'}
+      </button>
+    `;
+
+    container.appendChild(div);
+  });
+
+  drawChart();
+}
+
+function drawChart() {
+  const ctx = document.getElementById('chart').getContext('2d');
+
+  const filtered = data.filter(d => d.score !== null);
+  const labels = filtered.map(d => d.name);
+  const scores = filtered.map(d => d.score);
+
+  if (window.chart) window.chart.destroy();
+
+  if (scores.length === 0) return;
+
+  window.chart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: 'Scores',
+        data: scores,
+        tension: 0.3
+      }]
+    },
+    options: {
+      scales: {
+        y: {
+          beginAtZero: true,
+          max: 75
+        }
+      }
+    }
+  });
+}
+
+render();
+</script>
+
+</body>
+</html>
